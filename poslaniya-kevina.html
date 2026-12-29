@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Секретные послания Кевина</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тёплый и игровой, для детей 6–13 лет: крупный текст, одно действие на экран
+   IDEA: секретная записка Кевина, пришедшая на телефон: бланк со штампом штаба на ночном небе
+   PICTURE: сам бланк послания с номером, текстом задания и полем ответа
+   COLOUR and TYPE: ночной синий, снежно-белый бланк, красная печать, золото; Russo One + Nunito
+   LAYOUT: одна колонка до 640px, бланк по центру, поле ответа под текстом */
+:root{color-scheme:dark;--bg:#0b1834;--paper:#f8fbff;--ink:#14213d;--mute:#5a6a8a;--red:#d62839;--gold:#f2c14e;--ok:#1f9d5c;--blue:#1f4e8c}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 500px at 50% -10%,#1d3a73 0,var(--bg) 60%) fixed;color:var(--ink);font:18px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;max-width:640px;margin:0 auto;padding:clamp(18px,5vw,40px) 14px 48px}
+.top{color:#e8efff;text-align:center;font:400 15px/1.2 "Russo One",sans-serif;letter-spacing:.04em;margin-bottom:14px;opacity:.85}
+.card{position:relative;background:var(--paper);border-radius:20px;padding:clamp(20px,5vw,34px);box-shadow:0 24px 60px #0009;border-top:10px solid var(--red)}
+.stamp{position:absolute;top:14px;right:16px;width:74px;height:74px;border:3px solid var(--red);border-radius:50%;display:grid;place-items:center;text-align:center;color:var(--red);font:400 11px/1.15 "Russo One",sans-serif;transform:rotate(-12deg);opacity:.85}
+h1{font:400 clamp(28px,7vw,40px)/1.08 "Russo One",sans-serif;margin:0 90px 16px 0;min-height:70px;color:var(--blue);text-wrap:balance}
+.txt p{margin:0 0 12px}
+.poem{font-style:italic;font-size:19px;border-left:4px solid var(--gold);padding:4px 0 4px 14px;margin:6px 0 16px}
+.task{margin-top:18px;padding-top:16px;border-top:2px dashed #c9d5ea}
+.task label{display:block;font-weight:800;margin:12px 0 6px}
+.code{font:400 20px/1 "Russo One",sans-serif;color:var(--red);letter-spacing:.06em}
+.row{display:flex;gap:8px}
+input[type=text]{flex:1;font:inherit;font-size:18px;min-height:52px;padding:0 14px;border:2px solid #b8c6e0;border-radius:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink);background:#fff}
+input.good{border-color:var(--ok);background:#eafaf1}
+input.bad{border-color:var(--red);animation:shake .35s}
+@keyframes shake{25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+button{font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:0 18px;border:0;border-radius:12px;background:var(--red);color:#fff;cursor:pointer;box-shadow:0 4px 0 #8f1520}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #8f1520}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.check{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:700;cursor:pointer}
+.check input{width:28px;height:28px;accent-color:var(--ok)}
+.win{margin-top:16px;padding:14px 16px;border-radius:14px;background:#eafaf1;color:#125c36;font-weight:800;font-size:19px}
+.msg{min-height:24px;margin-top:8px;font-weight:700;color:var(--red)}
+.hidden{display:none!important}
+.home{text-align:center;color:var(--ink)}
+.home h1{margin:0 0 12px}
+@media(max-width:420px){.stamp{width:60px;height:60px;font-size:9px}h1{margin-right:66px;min-height:56px}}
+@media(prefers-reduced-motion:reduce){#snow{display:none}input.bad{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+  <div class="top">Секретная связь Кевина</div>
+  <article class="card" id="card" aria-live="polite"></article>
+</main>
+<script>
+{
+const RAW = "eyJtc2dzIjogeyJsZWQtN3E0IjogeyJ0aXRsZSI6ICLQn9C+0YHQu9Cw0L3QuNC1IOKEljEiLCAidGV4dCI6IFsi0JrQvtC80LDQvdC00LAsINGN0YLQviDQmtC10LLQuNC9ISDQnNC+0LrRgNGL0LUg0LHQsNC90LTQuNGC0Ysg0YPQttC1INCz0LTQtS3RgtC+INGA0Y/QtNC+0LwsINCwINC/0L7QtNCw0YDQutC4INC90YPQttC90L4g0YHQv9Cw0YHRgtC4LiDQodCy0Y/Qt9C40YHRgiwg0YfQuNGC0LDQuSDQstGB0LvRg9GFISIsIHsicG9lbSI6IFsi0JHQsNC90LTQuNGC0L7QsiDQstGB0YLRgNC10YfRgyDRjyDQstC+0LTQvtC5IOKAlCIsICLQodGC0YPQv9C10L3RjNC60Lgg0YHRgtCw0L3Rg9GCINC70LXQtNGP0L3QvtC5INCz0L7RgNC+0LkuIiwgItCQINC/0LXRgNCy0YvQuSDQvNC+0Lkg0YHQtdC60YDQtdGCIOKAlCDQsiDQv9C70LXQvdGDINGDINC70YzQtNCwLCIsICLQl9CwINCx0LXQu9C+0Lkg0LTQstC10YDRhtC10LksINCz0LTQtSDQt9C40LzQsCDQstGB0LXQs9C00LAuIl19XSwgImFzayI6ICLQoNCw0LfQs9Cw0LTQsNC50YLQtSDQt9Cw0LPQsNC00LrRgyDQuCDQstC/0LjRiNC40YLQtSDQvtGC0LLQtdGCLiIsICJmaWVsZHMiOiBbeyJsYWJlbCI6ICLQk9C00LUg0YHQv9GA0Y/RgtCw0L0g0L/QtdGA0LLRi9C5INGB0LXQutGA0LXRgj8iLCAiYW55IjogWyLQpdCe0JvQntCU0JjQm9Cs0J0iLCAi0JzQntCg0J7Ql9CY0JsiLCAi0JzQntCg0J7Ql9CY0JvQmiJdfV0sICJ3aW4iOiAi0JLQtdGA0L3QviEg0JHQtdCz0LjRgtC1INC90LAg0LrRg9GF0L3Rji4g0KHQu9C10LTQvtC/0YvRgiwg0L7RgtC60YDRi9Cy0LDQuSDQsdC10LvRg9GOINC00LLQtdGA0YbRgyDigJQg0YLQtdCx0LUg0YDQsNGB0YLQsNC/0LvQuNCy0LDRgtGMINC70LXQtNGP0L3Rg9GOINC70L7QstGD0YjQutGDISJ9LCAic2hpZnItM2s5IjogeyJ0aXRsZSI6ICLQn9C+0YHQu9Cw0L3QuNC1IOKEljIiLCAidGV4dCI6IFsi0JHQsNC90LTQuNGC0Ysg0LzQvtCz0YPRgiDQv9C+0LTRgdC70YPRiNCw0YLRjCwg0L/QvtGN0YLQvtC80YMg0LTQsNC70YzRiNC1IOKAlCDRiNC40YTRgNC+0LwuINCa0LDQttC00L7QtSDRh9C40YHQu9C+IOKAlCDQvdC+0LzQtdGAINCx0YPQutCy0Ysg0LIg0LDQu9GE0LDQstC40YLQtSwg0LrQu9GO0Ycg0L3QsCDQutCw0YDRgtC+0YfQutC1LiIsICLQoNCw0LfQtNC10LvQuNGC0LUg0YHQu9C+0LLQsDog0LrQsNC20LTQvtC80YMg0YjQuNGE0YDQvtCy0LDQu9GM0YnQuNC60YMg0L/QviDQvtC00L3QvtC80YMuINCh0LLRj9C30LjRgdGCINCy0L/QuNGB0YvQstCw0LXRgiDQvtGC0LLQtdGC0YsuIl0sICJmaWVsZHMiOiBbeyJsYWJlbCI6ICLQodC70L7QstC+IDE6IiwgImNvZGUiOiAiMTAtMjctMTAiLCAiYW5zIjogItCY0KnQmCJ9LCB7ImxhYmVsIjogItCh0LvQvtCy0L4gMjoiLCAiY29kZSI6ICIxNy0xNi01IiwgImFucyI6ICLQn9Ce0JQifSwgeyJsYWJlbCI6ICLQodC70L7QstC+IDM6IiwgImNvZGUiOiAiNy0xMy0xMi0xNi0xMSIsICJhbnMiOiAi0JXQm9Ca0J7QmSJ9XSwgIndpbiI6ICLQmNCp0Jgg0J/QntCUINCB0JvQmtCe0JkhINCi0LDQvCDQvNC+0Lkg0L/Qu9Cw0L0g0L7QsdC+0YDQvtC90YsuINCh0LvQtdC00L7Qv9GL0YIsINC/0L7Qu9C10LfQsNC5INC/0L7QtCDRkdC70LrRgyDQv9C10YDQstGL0LwuIn0sICJrcmVwLTh3MiI6IHsidGl0bGUiOiAi0J/QvtGB0LvQsNC90LjQtSDihJYzIiwgInRleHQiOiBbItCS0Ysg0YHQvtCx0YDQsNC70Lgg0LzQvtC5INC/0LvQsNC9INC+0LHQvtGA0L7QvdGLISDQkdCw0L3QtNC40YLRiyDQvtGB0YLQsNCy0LjQu9C4INGB0LLQvtC5INGE0YPRgNCz0L7QvSDRgyDQtNC+0LzQsCDigJQg0L/QvtGA0LAg0L3QsCDRg9C70LjRhtGDLiDQodC90LDRh9Cw0LvQsCDQv9GA0L7QstC10YDRjNGC0LUg0YHQvdCw0YDRj9C20LXQvdC40LU6Il0sICJjaGVja2xpc3QiOiBbItCo0LDQv9C60Lgg0Lgg0LrRg9GA0YLQutC4INC90LDQtNC10YLRiyIsICLQktCw0YDQtdC20LrQuCDQvdCwINGA0YPQutCw0YUiLCAi0KTQvtC90LDRgNC40LrQuCDRgyDQstGB0LXRhSIsICLQodC70LXQtNC+0L/Ri9GCINC00LXRgNC20LjRgiDQs9C70LDQstC90YvQuSDRhNC+0L3QsNGA0LjQuiJdLCAicmVhZHkiOiAi0JrQvtC80LDQvdC00LAg0LPQvtGC0L7QstCwISDQmNC00LjRgtC1INC+0YIg0LrRgNGL0LvRjNGG0LAg0L/QviDQvtCz0L7QvdGM0LrQsNC8INC6INGE0YPRgNCz0L7QvdGDINCx0LDQvdC00LjRgtC+0LIuINCg0Y/QtNC+0Lwg0YHRgtC+0Y/RgiDQuNGFINCx0LDQvdC60Lgg0YEg0LrRgNCw0YHQutC+0Lkg4oCUINGB0LHQtdC50YLQtSDQstGB0LUg0YHQvdC10LbQutCw0LzQuCwg0L/QviDQvtGH0LXRgNC10LTQuCwg0LrQsNC20LTRi9C5INGB0L4g0YHQstC+0LXQuSDQu9C40L3QuNC4LiDQn9C+0LQg0LHQsNC90LrQsNC80Lgg4oCUINC80L7QuSDRgdC10LrRgNC10YIuIn0sICJzdmV0LTVkNiI6IHsidGl0bGUiOiAi0J/QvtGB0LvQsNC90LjQtSDihJY0IiwgInRleHQiOiBbItCvINC+0YLQvNC10YLQuNC7INC/0YPRgtGMINC00L7QvNC+0Lkg0L/Rj9GC0YzRjiDRgdCy0LXRgtGP0YnQuNC80LjRgdGPINGB0L3QtdC20LjQvdC60LDQvNC4LiDQndCwINC60LDQttC00L7QuSDigJQg0LHRg9C60LLQsC4iLCAi0KHQu9C10LTQvtC/0YvRgiwg0LLQutC70Y7Rh9Cw0Lkg0YTQvtC90LDRgNC40Log0Lgg0LjRidC4ISDQmtGC0L4g0LfQsNC80LXRgtC40YIg0YHQvdC10LbQuNC90LrRgyDigJQg0LfQvtCy0LjRgtC1INCh0LvQtdC00L7Qv9GL0YLQsDog0YHQvdC40LzQsNC10YIg0LXRkSDQvtC9LiIsICLQodC+0LHQtdGA0LjRgtC1INCy0YHQtSDQv9GP0YLRjCDQuCDRgdC70L7QttC40YLQtSDQuNC3INCx0YPQutCyINGB0LvQvtCy0L4uIl0sICJmaWVsZHMiOiBbeyJsYWJlbCI6ICLQmtCw0LrQvtC1INGB0LvQvtCy0L4g0L/QvtC70YPRh9C40LvQvtGB0Yw/IiwgImFucyI6ICLQn9Cj0JvQrNCiIn1dLCAid2luIjogItCS0LXRgNC90L4hINCR0LXQs9C40YLQtSDQsiDQtNC+0Lwg0Log0J/Rg9C70YzRgtGDINC+0YXRgNCw0L3Riy4g0KXRgNCw0L3QuNGC0LXQu9GMLCDQvdC1INC/0L7RgtC10YDRj9C5INC60L7QtNC+0LLRi9C1INGB0LvQvtCy0LAhIn19fQ==";
+const DATA = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(RAW), c => c.charCodeAt(0))));
+const card = document.getElementById("card");
+const norm = s => String(s).toUpperCase().replace(/Ё/g, "Е").replace(/[^А-ЯA-Z]/g, "");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function render(){
+  const key = location.hash.replace("#", "");
+  const m = DATA.msgs[key];
+  if(!m){
+    card.innerHTML = `<div class="home"><h1>Секретные послания Кевина</h1><p>Отсканируйте QR-код из задания — и здесь появится послание.</p></div>`;
+    return;
+  }
+  document.title = m.title + " — от Кевина";
+  let h = `<div class="stamp">ШТАБ<br>КЕВИНА<br>★</div><h1>${esc(m.title)}</h1><div class="txt">`;
+  m.text.forEach(p => { h += p.poem ? `<p class="poem">${p.poem.map(esc).join("<br>")}</p>` : `<p>${esc(p)}</p>`; });
+  h += `</div>`;
+  if(m.checklist){
+    h += `<div class="task">` + m.checklist.map((c,i)=>`<label class="check"><input type="checkbox" data-c="${i}"> ${esc(c)}</label>`).join("") +
+         `<div class="win hidden" id="ready">${esc(m.ready)}</div></div>`;
+  }
+  if(m.fields){
+    h += `<div class="task">${m.ask ? `<p><b>${esc(m.ask)}</b></p>` : ""}` + m.fields.map((f,i)=>`
+      <label for="f${i}">${esc(f.label)}${f.code ? ` <span class="code">${esc(f.code)}</span>` : ""}</label>
+      <div class="row"><input type="text" id="f${i}" autocomplete="off" spellcheck="false" autocapitalize="characters"><button type="button" data-f="${i}">Проверить</button></div>`).join("") +
+      `<div class="msg" id="msg" role="status"></div><div class="win hidden" id="win">${esc(m.win)}</div></div>`;
+  }
+  card.innerHTML = h;
+  window.scrollTo(0, 0);
+
+  if(m.checklist){
+    const boxes = [...card.querySelectorAll("[data-c]")];
+    boxes.forEach(b => b.addEventListener("change", () => {
+      document.getElementById("ready").classList.toggle("hidden", !boxes.every(x => x.checked));
+    }));
+  }
+  if(m.fields){
+    const done = m.fields.map(() => false);
+    const test = i => {
+      const inp = document.getElementById("f" + i), v = norm(inp.value), f = m.fields[i];
+      if(!v) return;
+      const ok = f.any ? f.any.some(a => v.includes(a)) : v === f.ans;
+      inp.classList.remove("bad"); void inp.offsetWidth;
+      inp.classList.add(ok ? "good" : "bad");
+      document.getElementById("msg").textContent = ok ? "" : "Бандиты хихикают. Проверьте буквы и попробуйте ещё!";
+      if(ok){ done[i] = true; inp.readOnly = true; }
+      if(done.every(Boolean)) document.getElementById("win").classList.remove("hidden");
+    };
+    card.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => test(+b.dataset.f)));
+    card.querySelectorAll("input[type=text]").forEach((inp, i) => inp.addEventListener("keydown", e => { if(e.key === "Enter") test(i); }));
+  }
+}
+addEventListener("hashchange", render);
+render();
+
+const cv = document.getElementById("snow"), cx = cv.getContext("2d"); let fl = [];
+function size(){ cv.width = innerWidth; cv.height = innerHeight;
+  fl = Array.from({length: Math.round(innerWidth / 10)}, () => ({x: Math.random()*cv.width, y: Math.random()*cv.height, r: 1 + Math.random()*2.2, v: .3 + Math.random()*.8})); }
+const ro = new ResizeObserver(size); ro.observe(document.body);
+function snow(){ cx.clearRect(0,0,cv.width,cv.height); cx.fillStyle = "#ffffffbb";
+  fl.forEach(f => { f.y += f.v; f.x += Math.sin(f.y/40)*.3; if(f.y > cv.height){ f.y = -4; f.x = Math.random()*cv.width; }
+    cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill(); });
+  requestAnimationFrame(snow); }
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches) requestAnimationFrame(snow);
+}
+</script>
+</body>
+</html>
