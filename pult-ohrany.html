@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пульт охраны дома</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: игровой, напряжённый, но весёлый — для детей 6–13 лет, крупно и ярко
+   IDEA: домашний пульт охраны: стальная панель, лампы-замки сейфа, экран с окнами дома
+   PICTURE: сама панель — 4 лампы, поле ввода, дом с окнами для мини-игры, табло с кодом
+   COLOUR and TYPE: ночной синий, красный тревоги, золото гирлянд, зелёный «открыто»; Russo One + Nunito
+   LAYOUT: одна колонка до 760px, лампы в ряд (2×2 на телефоне), управление под ними */
+:root{color-scheme:dark;--bg:#0b1834;--panel:#13264d;--edge:#2a4479;--ink:#f3f7ff;--mute:#a9bbe0;--red:#e0313f;--gold:#f2c14e;--ok:#4fd18b}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1d3a73 0,var(--bg) 60%) fixed;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,14px) 40px}
+h1{font:400 clamp(32px,6vw,50px)/1.05 "Russo One",sans-serif;margin:0;text-align:center;text-wrap:balance}
+.status{margin:10px auto 0;text-align:center;font-weight:800;color:var(--red);letter-spacing:.02em}
+.status.open{color:var(--ok)}
+.console{margin-top:24px;background:linear-gradient(180deg,#1a3263,var(--panel));border:2px solid var(--edge);border-radius:22px;padding:clamp(16px,3vw,28px);box-shadow:0 20px 50px #0008,inset 0 1px 0 #ffffff22}
+.lamps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.lamp{text-align:center;padding:14px 6px 12px;border-radius:16px;background:#0c1a38;border:1px solid var(--edge)}
+.bulb{width:54px;height:54px;margin:0 auto 8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8b94,var(--red) 55%,#7a0f18);box-shadow:0 0 18px #e0313f88;transition:.4s}
+.lamp.on .bulb{background:radial-gradient(circle at 35% 30%,#c9ffe0,var(--ok) 55%,#17663d);box-shadow:0 0 26px #4fd18bcc}
+.lamp b{display:block;font:400 15px/1.2 "Russo One",sans-serif}
+.lamp span{font-size:13px;color:var(--mute)}
+.lamp.on span{color:var(--ok);font-weight:800}
+form{display:flex;gap:10px;margin-top:22px}
+input,button{font:inherit;font-size:18px;border-radius:14px;min-height:56px}
+input{flex:1;padding:0 18px;border:2px solid var(--edge);background:#081430;color:var(--ink);text-transform:uppercase;letter-spacing:.05em}
+input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{cursor:pointer;border:0;padding:0 22px;font-weight:800;background:var(--red);color:#fff;box-shadow:0 4px 0 #8f1520}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #8f1520}
+button.gold{background:var(--gold);color:#2a1a00;box-shadow:0 4px 0 #a67c17}
+button.ghost{background:transparent;color:var(--mute);box-shadow:none;border:1px solid var(--edge);font-weight:700;font-size:15px;min-height:44px}
+.msg{min-height:28px;margin:12px 2px 0;font-weight:700;color:var(--mute)}
+.msg.good{color:var(--ok)}.msg.bad{color:#ff8b94}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.hidden{display:none!important}
+.stage{margin-top:22px;text-align:center}
+.stage p{margin:0 0 14px;font-size:19px}
+.house{position:relative;margin:58px auto 0;max-width:480px;padding:58px 18px 18px;background:linear-gradient(#5a2c25,#46211c);border-radius:10px 10px 14px 14px;border:3px solid #2b130f}
+.house::before{content:"";position:absolute;left:-14px;right:-14px;top:-46px;height:70px;background:#2b130f;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.house::after{content:"";position:absolute;left:12%;right:12%;top:6px;height:8px;border-radius:4px;background:repeating-linear-gradient(90deg,#f2c14e 0 10px,#e0313f 10px 20px,#4fd18b 20px 30px);box-shadow:0 0 10px #f2c14e88}
+.grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.win{position:relative;aspect-ratio:1/1.05;border-radius:8px;background:#ffd98a;border:5px solid #f4eadb;overflow:hidden;padding:0;min-height:0;box-shadow:inset 0 0 0 3px #c79a3a;cursor:pointer}
+.win::before,.win::after{content:"";position:absolute;background:#f4eadb;z-index:0}
+.win::before{left:50%;top:0;bottom:0;width:4px;margin-left:-2px}
+.win::after{top:50%;left:0;right:0;height:4px;margin-top:-2px}
+.bandit{position:absolute;left:4%;right:4%;bottom:-100%;height:96%;transition:bottom .18s ease-out;z-index:1}
+.win.up .bandit{bottom:0}
+.win.got .bandit{bottom:-100%;transition:bottom .25s ease-in}
+.win.got{background:#b8f5cf}
+.count{font:400 22px/1.2 "Russo One",sans-serif;margin-top:14px}
+.final h2{font:400 clamp(30px,6vw,46px)/1.05 "Russo One",sans-serif;color:var(--ok);margin:0 0 6px}
+.digits{display:flex;justify-content:center;gap:clamp(8px,2vw,14px);margin:20px 0}
+.digits div{width:clamp(58px,15vw,92px);height:clamp(78px,20vw,120px);display:grid;place-items:center;font:400 clamp(44px,11vw,76px)/1 "Russo One",sans-serif;background:#081430;border:3px solid var(--gold);border-radius:14px;color:var(--gold);animation:drop .6s backwards}
+@keyframes drop{from{transform:translateY(-30px);opacity:0}}
+.place{font-size:20px;background:#081430;border-radius:14px;padding:14px 18px;border:1px dashed var(--gold);display:inline-block}
+.adult{margin-top:28px;text-align:center}
+.settings{margin-top:14px;background:#0c1a38;border:1px solid var(--edge);border-radius:16px;padding:18px;text-align:left}
+.settings label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.settings input{width:100%;min-height:48px;font-size:16px;text-transform:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+@media(max-width:600px){.lamps{grid-template-columns:repeat(2,minmax(0,1fr))}form{flex-direction:column}button{width:100%}.grid{gap:10px}}
+@media(prefers-reduced-motion:reduce){#snow{display:none}.digits div,.shake{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+  <h1>Пульт охраны дома</h1>
+  <div class="status" id="status">Сейф с подарками заблокирован</div>
+
+  <section class="console" id="console">
+    <div class="lamps" id="lamps"></div>
+
+    <div id="entry">
+      <form id="form" autocomplete="off">
+        <input id="word" aria-label="Кодовое слово" placeholder="Введите кодовое слово" autocapitalize="characters" spellcheck="false">
+        <button type="submit">Ввести</button>
+      </form>
+      <div class="msg" id="msg" role="status">Найдено слов: 0 из 3</div>
+    </div>
+
+    <div class="stage hidden" id="elfIntro">
+      <p>Три замка открыты! Последний замок откроет только <b>Главный следопыт</b>.<br>Бандиты лезут в окна — нажимай на каждого, кого увидишь!</p>
+      <button class="gold" id="startGame">Следопыт, лови!</button>
+    </div>
+
+    <div class="stage hidden" id="game">
+      <div class="house"><div class="grid" id="grid"></div></div>
+      <div class="count" id="count"></div>
+    </div>
+
+    <div class="stage final hidden" id="final">
+      <h2>Сейф открыт!</h2>
+      <p>Мокрые бандиты остались ни с чем. Код от замка сейфа:</p>
+      <div class="digits" id="digits"></div>
+      <div class="place">Сейф спрятан: <b id="placeOut"></b></div>
+    </div>
+  </section>
+
+  <div class="adult">
+    <button class="ghost" id="openSettings">Настройки для взрослых</button>
+    <div class="settings hidden" id="settings">
+      <div id="pinBox">
+        <label for="pin">ПИН-код для взрослых (указан в программе квеста)</label>
+        <input id="pin" inputmode="numeric" maxlength="6">
+        <div class="row"><button class="gold" id="pinOk">Открыть</button></div>
+        <div class="note" id="pinMsg"></div>
+      </div>
+      <div id="setBox" class="hidden">
+        <label for="sCode">Код от замка сейфа</label><input id="sCode">
+        <label for="sPlace">Где спрятан сейф</label><input id="sPlace">
+        <label for="sW1">Кодовое слово 1</label><input id="sW1">
+        <label for="sW2">Кодовое слово 2</label><input id="sW2">
+        <label for="sW3">Кодовое слово 3</label><input id="sW3">
+        <label for="sN">Сколько бандитов ловит Следопыт</label><input id="sN" inputmode="numeric">
+        <div class="row">
+          <button class="gold" id="save">Сохранить</button>
+          <button class="ghost" id="reset">Начать квест заново</button>
+          <button class="ghost" id="close">Закрыть</button>
+        </div>
+        <div class="note" id="setMsg">Настройки хранятся только в этом браузере. Откройте Пульт на том же устройстве, на котором будете проводить квест.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+{
+const DEF = {code:"2027", place:"в шкафу в прихожей", words:["ПИЦЦА","ТАРАНТУЛ","КРАСКА"], n:12};
+const PIN = "3112";
+const store = {
+  get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let cfg = Object.assign({}, DEF, store.get("ohrana-cfg") || {});
+let prog = Object.assign({found:[false,false,false], elf:false}, store.get("ohrana-prog") || {});
+const $ = id => document.getElementById(id);
+const norm = s => String(s).toUpperCase().replace(/Ё/g,"Е").replace(/[^А-ЯA-Z0-9]/g,"");
+
+let ac;
+function beep(freqs, dur=0.12){
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,i)=>{
+      const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime+i*dur;
+      o.type="triangle"; o.frequency.value=f; g.gain.setValueAtTime(.18,t); g.gain.exponentialRampToValueAtTime(.001,t+dur*1.6);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur*1.7);
+    });
+  }catch(e){}
+}
+
+let playing=false;
+function renderLamps(){
+  const items = [0,1,2].map(i=>({t:"Замок "+(i+1), s: prog.found[i] ? cfg.words[i] : "закрыт", on: prog.found[i]}));
+  items.push({t:"Замок 4", s: prog.elf ? "бандиты пойманы" : "проверка Следопыта", on: prog.elf});
+  $("lamps").innerHTML = items.map(x=>`<div class="lamp${x.on?" on":""}"><div class="bulb"></div><b></b><span></span></div>`).join("");
+  [...$("lamps").children].forEach((el,i)=>{el.querySelector("b").textContent=items[i].t; el.querySelector("span").textContent=items[i].s;});
+}
+
+function view(){
+  renderLamps();
+  const n = prog.found.filter(Boolean).length, all = n===3;
+  $("entry").classList.toggle("hidden", all);
+  $("elfIntro").classList.toggle("hidden", !all || prog.elf || playing);
+  $("game").classList.toggle("hidden", !playing);
+  $("final").classList.toggle("hidden", !prog.elf);
+  $("status").textContent = prog.elf ? "Сейф открыт!" : all ? "Остался последний замок" : "Сейф с подарками заблокирован";
+  $("status").classList.toggle("open", prog.elf);
+  if(!all && !$("msg").dataset.keep) $("msg").textContent = `Найдено слов: ${n} из 3`;
+  if(prog.elf){
+    const code = String(cfg.code);
+    $("digits").innerHTML = code.split("").map((d,i)=>`<div style="animation-delay:${i*.25}s"></div>`).join("");
+    [...$("digits").children].forEach((el,i)=>el.textContent=code[i]);
+    $("placeOut").textContent = cfg.place;
+  }
+}
+
+$("form").addEventListener("submit", e=>{
+  e.preventDefault();
+  const v = norm($("word").value), msg=$("msg");
+  if(!v) return;
+  const i = cfg.words.findIndex(w=>norm(w)===v);
+  msg.dataset.keep = "1";
+  if(i<0){
+    msg.className="msg bad"; msg.textContent="Неверно! Бандиты хихикают. Проверьте буквы и попробуйте ещё.";
+    $("console").classList.remove("shake"); void $("console").offsetWidth; $("console").classList.add("shake");
+    beep([220,160],.16);
+  } else if(prog.found[i]){
+    msg.className="msg"; msg.textContent="Это слово уже введено. Ищите другое!";
+  } else {
+    prog.found[i]=true; store.set("ohrana-prog",prog);
+    const n = prog.found.filter(Boolean).length;
+    msg.className="msg good"; msg.textContent=`Замок ${i+1} открыт! Найдено слов: ${n} из 3`;
+    beep([523,659,784]);
+  }
+  $("word").value=""; view();
+});
+
+/* ---- Mini-game: catch the bandits in the windows ---- */
+const banditSVG = `<svg class="bandit" viewBox="0 0 100 100" aria-hidden="true">
+  <rect x="18" y="70" width="64" height="40" rx="18" fill="#3d4f7a"/>
+  <circle cx="50" cy="50" r="27" fill="#f1c7a3"/>
+  <path d="M22 44 Q50 6 78 44 Z" fill="#c0392b"/><rect x="20" y="38" width="60" height="9" rx="4" fill="#8e2a20"/>
+  <circle cx="50" cy="10" r="7" fill="#f4eadb"/>
+  <rect x="25" y="49" width="50" height="12" rx="6" fill="#1b1b2b"/>
+  <circle cx="39" cy="55" r="4" fill="#fff"/><circle cx="61" cy="55" r="4" fill="#fff"/>
+  <path d="M40 68 Q50 75 60 68" stroke="#7a3d2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>`;
+let caught=0, timers=[], spawner=null;
+function buildGrid(){
+  $("grid").innerHTML = Array.from({length:9},(_, i)=>`<button type="button" class="win" data-w="${i}" aria-label="Окно ${i+1}">${banditSVG}</button>`).join("");
+  $("grid").querySelectorAll(".win").forEach(w=>w.addEventListener("pointerdown", ev=>{ev.preventDefault(); hit(w);}));
+}
+function updCount(){ $("count").textContent = `Поймано бандитов: ${caught} из ${cfg.n}`; }
+function popUp(){
+  const free = [...$("grid").querySelectorAll(".win:not(.up)")];
+  if(!free.length) return;
+  const w = free[Math.floor(Math.random()*free.length)];
+  w.classList.remove("got"); w.classList.add("up");
+  const t = setTimeout(()=>w.classList.remove("up"), 1500);
+  timers.push(t); w._t = t;
+}
+function hit(w){
+  if(!playing || !w.classList.contains("up")) return;
+  clearTimeout(w._t); w.classList.remove("up"); w.classList.add("got");
+  setTimeout(()=>w.classList.remove("got"), 400);
+  caught++; updCount(); beep([700+caught*25],.08);
+  if(caught>=cfg.n) win();
+}
+function stopGame(){ playing=false; clearInterval(spawner); timers.forEach(clearTimeout); timers=[]; }
+$("startGame").addEventListener("click", ()=>{
+  caught=0; buildGrid(); updCount(); playing=true; view(); beep([440,554]);
+  popUp(); spawner = setInterval(()=>{ if($("grid").querySelectorAll(".win.up").length<2) popUp(); }, 900);
+});
+function win(){
+  stopGame(); prog.elf=true; store.set("ohrana-prog",prog);
+  beep([523,659,784,1046,784,1046],.14); view();
+}
+
+/* ---- Settings ---- */
+$("openSettings").addEventListener("click", ()=>{ $("settings").classList.toggle("hidden"); $("pin").focus(); });
+$("pinOk").addEventListener("click", ()=>{
+  if($("pin").value.trim()===PIN){
+    $("pinBox").classList.add("hidden"); $("setBox").classList.remove("hidden");
+    $("sCode").value=cfg.code; $("sPlace").value=cfg.place; $("sN").value=cfg.n;
+    ["sW1","sW2","sW3"].forEach((id,i)=>$(id).value=cfg.words[i]);
+  } else $("pinMsg").textContent="Неверный ПИН.";
+});
+$("save").addEventListener("click", ()=>{
+  cfg = {code: $("sCode").value.trim()||DEF.code, place: $("sPlace").value.trim()||DEF.place,
+         words: ["sW1","sW2","sW3"].map((id,i)=>$(id).value.trim()||DEF.words[i]),
+         n: Math.max(3, Math.min(40, parseInt($("sN").value,10)||DEF.n))};
+  store.set("ohrana-cfg",cfg); $("setMsg").textContent="Сохранено. Проверьте: пройдите Пульт сами и нажмите «Начать квест заново»."; view();
+});
+$("reset").addEventListener("click", ()=>{
+  stopGame(); prog={found:[false,false,false],elf:false}; store.set("ohrana-prog",prog);
+  delete $("msg").dataset.keep; $("msg").className="msg"; $("setMsg").textContent="Прогресс сброшен, сейф снова заблокирован."; view();
+});
+$("close").addEventListener("click", ()=>{ $("settings").classList.add("hidden"); $("setBox").classList.add("hidden"); $("pinBox").classList.remove("hidden"); $("pin").value=""; $("pinMsg").textContent=""; });
+
+/* ---- Background snow ---- */
+const cv=$("snow"), cx=cv.getContext("2d"); let flakesBg=[];
+function size(){ cv.width=innerWidth*devicePixelRatio; cv.height=innerHeight*devicePixelRatio;
+  flakesBg=Array.from({length:Math.round(innerWidth/9)},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:(1+Math.random()*2.5)*devicePixelRatio,v:(.3+Math.random()*.9)*devicePixelRatio})); }
+const sizer = new ResizeObserver(size); sizer.observe(document.body);
+function snow(){
+  cx.clearRect(0,0,cv.width,cv.height); cx.fillStyle="#ffffffcc";
+  const k = prog.elf ? 2.2 : 1;
+  flakesBg.forEach(f=>{ f.y+=f.v*k; f.x+=Math.sin(f.y/40)*.4; if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width;}
+    cx.beginPath(); cx.arc(f.x,f.y,f.r*(prog.elf?1.4:1),0,7); cx.fill(); });
+  requestAnimationFrame(snow);
+}
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches) requestAnimationFrame(snow);
+
+view();
+}
+</script>
+</body>
+</html>
